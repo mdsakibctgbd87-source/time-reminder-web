@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>সময় ও স্মারক - Time Reminder Pro</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        
+        /* Header Ads */
+        .ad-header { background: #fff; padding: 10px; text-align: center; margin-bottom: 20px; border-radius: 8px; min-height: 90px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .ad-label { font-size: 10px; color: #666; position: absolute; top: 5px; left: 5px; }
+        
+        /* Navigation */
+        nav { background: rgba(255,255,255,0.95); padding: 15px; border-radius: 10px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .logo { font-size: 24px; font-weight: bold; color: #667eea; }
+        .nav-links { display: flex; gap: 20px; align-items: center; }
+        .btn { padding: 8px 16px; border: none; border-radius: 5px; cursor: pointer; font-weight: 600; transition: all 0.3s; }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-danger { background: #e74c3c; color: white; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+        
+        /* Auth Forms */
+        .auth-container { background: white; padding: 40px; border-radius: 15px; max-width: 400px; margin: 50px auto; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 600; color: #333; }
+        .form-group input { width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 5px; font-size: 16px; }
+        .form-group input:focus { border-color: #667eea; outline: none; }
+        .toggle-auth { text-align: center; margin-top: 20px; color: #666; cursor: pointer; }
+        .toggle-auth span { color: #667eea; font-weight: bold; text-decoration: underline; }
+        
+        /* Main Dashboard */
+        .dashboard { display: none; background: white; padding: 30px; border-radius: 15px; margin-bottom: 20px; }
+        .clock-section { text-align: center; padding: 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 10px; margin-bottom: 30px; }
+        .main-clock { font-size: 60px; font-weight: bold; margin: 20px 0; font-family: 'Courier New', monospace; }
+        .date-display { font-size: 20px; opacity: 0.9; }
+        .world-clocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-top: 30px; }
+        .world-clock-item { background: rgba(255,255,255,0.2); padding: 15px; border-radius: 8px; backdrop-filter: blur(10px); }
+        
+        /* Reminder Section */
+        .reminder-section { margin-top: 30px; }
+        .section-title { font-size: 24px; margin-bottom: 20px; color: #333; border-left: 4px solid #667eea; padding-left: 15px; }
+        .reminder-form { background: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 20px; }
+        .form-row { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; align-items: end; }
+        .reminder-list { list-style: none; }
+        .reminder-item { background: #f0f0f0; padding: 15px; margin-bottom: 10px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid #667eea; }
+        .reminder-time { font-weight: bold; color: #667eea; }
+        .delete-reminder { color: #e74c3c; cursor: pointer; font-weight: bold; }
+        
+        /* Sidebar Ads */
+        .content-wrapper { display: grid; grid-template-columns: 1fr 300px; gap: 20px; }
+        .sidebar-ad { background: white; padding: 15px; border-radius: 10px; text-align: center; margin-bottom: 20px; min-height: 250px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); position: relative; }
+        
+        /* Notification */
+        .notification { position: fixed; bottom: 20px; right: 20px; background: #333; color: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); display: none; z-index: 1000; animation: slideIn 0.3s ease; }
+        @keyframes slideIn { from { transform: translateX(400px); } to { transform: translateX(0); } }
+        
+        /* Responsive */
+        @media (max-width: 768px) { 
+            .content-wrapper { grid-template-columns: 1fr; } 
+            .form-row { grid-template-columns: 1fr; }
+            .main-clock { font-size: 40px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+    <div class="container">
+        <!-- Top Ad Banner -->
+        <div class="ad-header" id="topAd">
+            <div class="ad-label">বিজ্ঞাপন</div>
+            <div>Loading Ad...</div>
+        </div>
+
+        <!-- Navigation -->
+        <nav>
+            <div class="logo">⏰ TimeReminder Pro</div>
+            <div class="nav-links">
+                <span id="userEmail" style="color: #666;"></span>
+                <button class="btn btn-primary" id="adminBtn" style="display:none;" onclick="window.location.href='admin.html'">Admin Panel</button>
+                <button class="btn btn-danger" id="logoutBtn" style="display:none;" onclick="logout()">লগআউট</button>
+            </div>
+        </nav>
+
+        <!-- Auth Container -->
+        <div id="authContainer" class="auth-container">
+            <h2 id="authTitle">লগইন করুন</h2>
+            <form id="authForm">
+                <div class="form-group">
+                    <label>ইমেইল</label>
+                    <input type="email" id="email" required placeholder="your@email.com">
+                </div>
+                <div class="form-group">
+                    <label>পাসওয়ার্ড</label>
+                    <input type="password" id="password" required placeholder="******">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px;">প্রবেশ করুন</button>
+            </form>
+            <div class="toggle-auth">
+                <p id="authToggleText">অ্যাকাউন্ট নেই? <span onclick="toggleAuth()">রেজিস্টার করুন</span></p>
+            </div>
+        </div>
+
+        <!-- Main Dashboard -->
+        <div id="dashboard" class="dashboard">
+            <div class="content-wrapper">
+                <div class="main-content">
+                    <!-- Clock Section -->
+                    <div class="clock-section">
+                        <h2>বর্তমান সময়</h2>
+                        <div class="main-clock" id="mainClock">00:00:00</div>
+                        <div class="date-display" id="dateDisplay">Loading...</div>
+                        
+                        <div class="world-clocks">
+                            <div class="world-clock-item">
+                                <div>🇺🇸 নিউইয়র্ক</div>
+                                <div id="nyTime" style="font-size: 24px; font-weight: bold;">--:--</div>
+                            </div>
+                            <div class="world-clock-item">
+                                <div>🇬🇧 লন্ডন</div>
+                                <div id="londonTime" style="font-size: 24px; font-weight: bold;">--:--</div>
+                            </div>
+                            <div class="world-clock-item">
+                                <div>🇸🇦 মক্কা</div>
+                                <div id="makkahTime" style="font-size: 24px; font-weight: bold;">--:--</div>
+                            </div>
+                            <div class="world-clock-item">
+                                <div>🇮🇳 দিল্লি</div>
+                                <div id="delhiTime" style="font-size: 24px; font-weight: bold;">--:--</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Reminder Section -->
+                    <div class="reminder-section">
+                        <h3 class="section-title">⏰ আমার রিমাইন্ডার</h3>
+                        <div class="reminder-form">
+                            <div class="form-row">
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label>কাজের বিবরণ</label>
+                                    <input type="text" id="reminderText" placeholder="যেমন: ওষুধ খাওয়া">
+                                </div>
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label>তারিখ</label>
+                                    <input type="date" id="reminderDate">
+                                </div>
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label>সময়</label>
+                                    <input type="time" id="reminderTime">
+                                </div>
+                                <button class="btn btn-primary" onclick="addReminder()">যোগ করুন</button>
+                            </div>
+                        </div>
+                        <ul class="reminder-list" id="reminderList">
+                            <!-- Reminders will appear here -->
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Sidebar -->
+                <div class="sidebar">
+                    <div class="sidebar-ad" id="sidebarAd1">
+                        <div class="ad-label">বিজ্ঞাপন</div>
+                        <div>Ad Space 1</div>
+                    </div>
+                    <div class="sidebar-ad" id="sidebarAd2" style="min-height: 250px;">
+                        <div class="ad-label">বিজ্ঞাপন</div>
+                        <div>Ad Space 2</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="notification" class="notification">
+        <h4 id="notifTitle">Reminder!</h4>
+        <p id="notifBody">Your task is due!</p>
+    </div>
+
+    <script>
+        // 🔥 Firebase Configuration - এখানে আপনার Firebase কনফিগ দিন
+        const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_PROJECT_ID.appspot.com",
+    messagingSenderId: "YOUR_SENDER_ID",
+    appId: "YOUR_APP_ID",
+    databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com"
+};
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+        const rtdb = firebase.database();
+
+        let currentUser = null;
+        let isAdmin = false;
+
+        // Auth State Listener
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('authContainer').style.display = 'none';
+                document.getElementById('dashboard').style.display = 'block';
+                document.getElementById('logoutBtn').style.display = 'inline-block';
+                document.getElementById('userEmail').textContent = user.email;
+                
+                // Check if admin
+                checkAdmin(user.uid);
+                
+                // Track user presence
+                trackPresence(user.uid);
+                
+                // Load data
+                loadReminders();
+                loadAds();
+                
+                // Request notification permission
+                if ("Notification" in window) {
+                    Notification.requestPermission();
+                }
+            } else {
+                currentUser = null;
+                document.getElementById('authContainer').style.display = 'block';
+                document.getElementById('dashboard').style.display = 'none';
+                document.getElementById('logoutBtn').style.display = 'none';
+                document.getElementById('adminBtn').style.display = 'none';
+                document.getElementById('userEmail').textContent = '';
+            }
+        });
+
+        // Check Admin Status
+        function checkAdmin(uid) {
+            db.collection('admins').doc(uid).get().then(doc => {
+                if (doc.exists) {
+                    isAdmin = true;
+                    document.getElementById('adminBtn').style.display = 'inline-block';
+                }
+            });
+        }
+
+        // Track Online Users
+        function trackPresence(uid) {
+            const userStatusRef = rtdb.ref('/status/' + uid);
+            const isOfflineForDatabase = { state: 'offline', last_changed: firebase.database.ServerValue.TIMESTAMP };
+            const isOnlineForDatabase = { state: 'online', last_changed: firebase.database.ServerValue.TIMESTAMP };
+
+            rtdb.ref('.info/connected').on('value', snapshot => {
+                if (snapshot.val() === false) return;
+                userStatusRef.onDisconnect().set(isOfflineForDatabase).then(() => {
+                    userStatusRef.set(isOnlineForDatabase);
+                });
+            });
+        }
+
+        // Auth Functions
+        let isLogin = true;
+        function toggleAuth() {
+            isLogin = !isLogin;
+            document.getElementById('authTitle').textContent = isLogin ? 'লগইন করুন' : 'রেজিস্টার করুন';
+            document.getElementById('authToggleText').innerHTML = isLogin ? 
+                'অ্যাকাউন্ট নেই? <span onclick="toggleAuth()">রেজিস্টার করুন</span>' : 
+                'অলরেডি অ্যাকাউন্ট আছে? <span onclick="toggleAuth()">লগইন করুন</span>';
+        }
+
+        document.getElementById('authForm').addEventListener('submit', e => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            if (isLogin) {
+                auth.signInWithEmailAndPassword(email, password).catch(err => alert(err.message));
+            } else {
+                auth.createUserWithEmailAndPassword(email, password).catch(err => alert(err.message));
+            }
+        });
+
+        function logout() {
+            auth.signOut();
+        }
+
+        // Clock Functions
+        function updateClocks() {
+            const now = new Date();
+            document.getElementById('mainClock').textContent = now.toLocaleTimeString('bn-BD');
+            document.getElementById('dateDisplay').textContent = now.toLocaleDateString('bn-BD', { 
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
+            });
+
+            // World Clocks
+            const options = { hour: '2-digit', minute: '2-digit', hour12: false };
+            document.getElementById('nyTime').textContent = new Date().toLocaleTimeString('en-US', { ...options, timeZone: 'America/New_York' });
+            document.getElementById('londonTime').textContent = new Date().toLocaleTimeString('en-GB', { ...options, timeZone: 'Europe/London' });
+            document.getElementById('makkahTime').textContent = new Date().toLocaleTimeString('ar-SA', { ...options, timeZone: 'Asia/Riyadh' });
+            document.getElementById('delhiTime').textContent = new Date().toLocaleTimeString('en-IN', { ...options, timeZone: 'Asia/Kolkata' });
+        }
+        setInterval(updateClocks, 1000);
+        updateClocks();
+
+        // Reminder Functions
+        function addReminder() {
+            const text = document.getElementById('reminderText').value;
+            const date = document.getElementById('reminderDate').value;
+            const time = document.getElementById('reminderTime').value;
+
+            if (!text || !date || !time) {
+                alert('সব ফিল্ড পূরণ করুন');
+                return;
+            }
+
+            const reminderTime = new Date(`${date}T${time}`).getTime();
+            
+            db.collection('reminders').add({
+                userId: currentUser.uid,
+                text: text,
+                timestamp: reminderTime,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                notified: false
+            }).then(() => {
+                document.getElementById('reminderText').value = '';
+                document.getElementById('reminderDate').value = '';
+                document.getElementById('reminderTime').value = '';
+                loadReminders();
+            });
+        }
+
+        function loadReminders() {
+            if (!currentUser) return;
+            
+            db.collection('reminders')
+                .where('userId', '==', currentUser.uid)
+                .orderBy('timestamp', 'asc')
+                .onSnapshot(snapshot => {
+                    const list = document.getElementById('reminderList');
+                    list.innerHTML = '';
+                    const now = Date.now();
+
+                    snapshot.forEach(doc => {
+                        const data = doc.data();
+                        const date = new Date(data.timestamp);
+                        const isOverdue = date < now;
+                        
+                        const li = document.createElement('li');
+                        li.className = 'reminder-item';
+                        li.innerHTML = `
+                            <div>
+                                <div style="font-weight: 600;">${data.text}</div>
+                                <div class="reminder-time" style="${isOverdue ? 'color: #e74c3c;' : ''}">
+                                    ${date.toLocaleString('bn-BD')}
+                                    ${isOverdue ? ' (মেয়াদ উত্তীর্ণ)' : ''}
+                                </div>
+                            </div>
+                            <span class="delete-reminder" onclick="deleteReminder('${doc.id}')">❌</span>
+                        `;
+                        list.appendChild(li);
+
+                        // Check for due reminders
+                        if (!data.notified && date > now && date - now < 60000) {
+                            setTimeout(() => showNotification(data.text), date - now);
+                            db.collection('reminders').doc(doc.id).update({ notified: true });
+                        }
+                    });
+                });
+        }
+
+        function deleteReminder(id) {
+            if (confirm('মুছে ফেলবেন?')) {
+                db.collection('reminders').doc(id).delete();
+            }
+        }
+
+        function showNotification(text) {
+            // Browser notification
+            if (Notification.permission === "granted") {
+                new Notification("সময় মনে করিয়ে দেওয়া!", { body: text });
+            }
+            
+            // In-app notification
+            const notif = document.getElementById('notification');
+            document.getElementById('notifBody').textContent = text;
+            notif.style.display = 'block';
+            setTimeout(() => notif.style.display = 'none', 5000);
+        }
+
+        // Load Ads
+        function loadAds() {
+            db.collection('ads').where('active', '==', true).get().then(snapshot => {
+                snapshot.forEach(doc => {
+                    const ad = doc.data();
+                    const adHTML = `
+                        <a href="${ad.link}" target="_blank" style="text-decoration: none; color: inherit;">
+                            <img src="${ad.imageUrl}" style="max-width: 100%; height: auto; border-radius: 5px;" alt="${ad.title}">
+                            <div style="margin-top: 5px; font-weight: bold;">${ad.title}</div>
+                        </a>
+                    `;
+                    
+                    if (ad.position === 'top') {
+                        document.getElementById('topAd').innerHTML = '<div class="ad-label">বিজ্ঞাপন</div>' + adHTML;
+                    } else if (ad.position === 'sidebar1') {
+                        document.getElementById('sidebarAd1').innerHTML = '<div class="ad-label">বিজ্ঞাপন</div>' + adHTML;
+                    } else if (ad.position === 'sidebar2') {
+                        document.getElementById('sidebarAd2').innerHTML = '<div class="ad-label">বিজ্ঞাপন</div>' + adHTML;
+                    }
+                });
+            });
+        }
+    </script>
+</body>
+</html>
